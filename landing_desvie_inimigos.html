@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desvie dos Inimigos</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --blue: #3264ff;
+    --red: #ff3c3c;
+    --dark: #07070f;
+    --darker: #03030a;
+    --white: #f5f5f5;
+    --muted: rgba(245,245,245,0.5);
+    --card-bg: rgba(255,255,255,0.04);
+    --card-border: rgba(255,255,255,0.08);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--dark);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 20px 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(7,7,15,0.8);
+    backdrop-filter: blur(12px);
+    border-bottom: 0.5px solid var(--card-border);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--blue);
+  }
+  .nav-badge {
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    border: 0.5px solid var(--card-border);
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 120px 40px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(50,100,255,0.15) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 80% 80%, rgba(255,60,60,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: #7aa3ff;
+    border: 0.5px solid rgba(50,100,255,0.35);
+    background: rgba(50,100,255,0.08);
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .tag::before { content: '▶'; font-size: 9px; }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 12vw, 120px);
+    line-height: 0.92;
+    letter-spacing: 2px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero h1 .accent { color: var(--blue); }
+  .hero h1 .danger { color: var(--red); }
+
+  .hero-desc {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 440px;
+    line-height: 1.8;
+    margin-bottom: 40px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .hero-cta {
+    display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .btn {
+    padding: 14px 32px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-primary {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+  }
+  .btn-primary:hover { background: #2550dd; transform: translateY(-2px); }
+  .btn-outline {
+    background: transparent;
+    color: var(--white);
+    border: 0.5px solid rgba(255,255,255,0.2);
+  }
+  .btn-outline:hover { border-color: rgba(255,255,255,0.5); transform: translateY(-2px); }
+
+  /* GAME PREVIEW */
+  .preview-wrap {
+    margin-top: 72px;
+    animation: fadeUp 0.6s 0.4s ease both;
+    position: relative;
+  }
+  .preview-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .preview-frame {
+    width: 340px;
+    height: 240px;
+    background: #fff;
+    border-radius: 10px;
+    border: 2px solid rgba(50,100,255,0.3);
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    box-shadow: 0 0 60px rgba(50,100,255,0.2);
+  }
+  .hud-score {
+    position: absolute; top: 10px; left: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: #000;
+    z-index: 2;
+  }
+  .hud-level { color: #00a830; margin-top: 2px; }
+
+  .px { border-radius: 4px; position: absolute; }
+  .player-px {
+    width: 44px; height: 44px;
+    background: var(--blue);
+    bottom: 18px; left: 50%;
+    transform: translateX(-50%);
+    animation: playerAnim 2s ease-in-out infinite alternate;
+  }
+  @keyframes playerAnim { from { left: 30%; } to { left: 70%; } }
+
+  .enemy-px { width: 34px; height: 34px; background: var(--red); }
+  .en1 { left: 24px; animation: dropA 1.6s linear infinite; }
+  .en2 { left: 140px; animation: dropA 1.9s 0.5s linear infinite; }
+  .en3 { left: 250px; animation: dropA 1.5s 1.1s linear infinite; }
+  @keyframes dropA { from { top: -40px; } to { top: 260px; } }
+
+  /* STATS */
+  .stats {
+    display: flex; justify-content: center; gap: 0;
+    border-top: 0.5px solid var(--card-border);
+    border-bottom: 0.5px solid var(--card-border);
+  }
+  .stat {
+    flex: 1; max-width: 220px;
+    padding: 40px 20px;
+    text-align: center;
+    border-right: 0.5px solid var(--card-border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--blue);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* FEATURES */
+  .section { padding: 100px 60px; max-width: 1000px; margin: 0 auto; }
+  .section-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--blue);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 1px;
+    line-height: 1;
+    margin-bottom: 48px;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1px;
+    border: 0.5px solid var(--card-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .feature {
+    background: var(--card-bg);
+    padding: 32px 28px;
+    border-right: 0.5px solid var(--card-border);
+    border-bottom: 0.5px solid var(--card-border);
+    transition: background 0.2s;
+  }
+  .feature:hover { background: rgba(255,255,255,0.07); }
+  .feature-icon {
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+  .feature h3 {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .feature p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* HOW TO PLAY */
+  .how-section {
+    padding: 100px 60px;
+    background: rgba(255,255,255,0.02);
+    border-top: 0.5px solid var(--card-border);
+    border-bottom: 0.5px solid var(--card-border);
+  }
+  .how-inner { max-width: 1000px; margin: 0 auto; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 32px; margin-top: 48px; }
+  .step { position: relative; }
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    color: rgba(50,100,255,0.15);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .step h3 { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+  .step p { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .step code {
+    background: rgba(50,100,255,0.12);
+    color: #7aa3ff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* CTA */
+  .cta {
+    padding: 120px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(50,100,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 8vw, 80px);
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .cta p { color: var(--muted); font-size: 15px; margin-bottom: 40px; }
+
+  /* FOOTER */
+  footer {
+    padding: 28px 60px;
+    border-top: 0.5px solid var(--card-border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  footer span { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  footer .dot { color: var(--red); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 600px) {
+    nav { padding: 16px 24px; }
+    .section { padding: 60px 24px; }
+    .how-section { padding: 60px 24px; }
+    .cta { padding: 80px 24px; }
+    footer { padding: 24px; flex-direction: column; gap: 8px; }
+    .stats { flex-direction: column; }
+    .stat { border-right: none; border-bottom: 0.5px solid var(--card-border); }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Desvie</div>
+  <div class="nav-badge">v1.0 — pygame</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="grid-bg"></div>
+  <div class="tag">jogo de reflexos</div>
+  <h1>
+    <span class="accent">DESVIE</span><br>
+    DOS <span class="danger">INIMIGOS</span>
+  </h1>
+  <p class="hero-desc">Teste seus reflexos. Sobreviva enquanto os inimigos ficam cada vez mais rápidos e numerosos.</p>
+  <div class="hero-cta">
+    <a href="#como-jogar" class="btn btn-primary">Como jogar</a>
+    <a href="#features" class="btn btn-outline">Ver funcionalidades</a>
+  </div>
+
+  <div class="preview-wrap">
+    <p class="preview-label">prévia do jogo</p>
+    <div class="preview-frame">
+      <div class="hud-score">
+        <div>Pontuação: 12</div>
+        <div class="hud-level">Nível: 2</div>
+      </div>
+      <div class="px enemy-px en1"></div>
+      <div class="px enemy-px en2"></div>
+      <div class="px enemy-px en3"></div>
+      <div class="px player-px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat reveal">
+    <div class="stat-num">60</div>
+    <div class="stat-label">FPS</div>
+  </div>
+  <div class="stat reveal">
+    <div class="stat-num">∞</div>
+    <div class="stat-label">Níveis</div>
+  </div>
+  <div class="stat reveal">
+    <div class="stat-num">0</div>
+    <div class="stat-label">Custo</div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div id="features">
+  <section class="section">
+    <p class="section-tag reveal">funcionalidades</p>
+    <h2 class="section-title reveal">O que tem<br>no jogo</h2>
+    <div class="features-grid">
+      <div class="feature reveal">
+        <div class="feature-icon">⚡</div>
+        <h3>Dificuldade progressiva</h3>
+        <p>A cada 10 pontos, a velocidade aumenta e novos inimigos entram no campo.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="feature-icon">🎵</div>
+        <h3>Trilha sonora em loop</h3>
+        <p>Música ambiente contínua para manter o ritmo e a imersão durante a partida.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="feature-icon">🎮</div>
+        <h3>Controles simples</h3>
+        <p>Apenas as setas ← → do teclado. Fácil de aprender, difícil de dominar.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="feature-icon">💀</div>
+        <h3>Game over instantâneo</h3>
+        <p>Um toque e acabou. Placar final exibido por 3 segundos antes de fechar.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- HOW TO PLAY -->
+<div id="como-jogar" class="how-section">
+  <div class="how-inner">
+    <p class="section-tag reveal">instalação</p>
+    <h2 class="section-title reveal">Como jogar<br>em 3 passos</h2>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">01</div>
+        <h3>Instale o pygame</h3>
+        <p>Abra o terminal e execute <code>pip install pygame</code></p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">02</div>
+        <h3>Adicione a música</h3>
+        <p>Coloque um arquivo <code>musica.mp3</code> na mesma pasta do script.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">03</div>
+        <h3>Execute o jogo</h3>
+        <p>Rode <code>python codigojogo.py</code> e use ← → para desviar.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<section class="cta">
+  <h2>Pronto para<br>sobreviver?</h2>
+  <p>Quanto tempo você consegue aguentar?</p>
+  <a href="#como-jogar" class="btn btn-primary">Começar agora</a>
+</section>
+
+<footer>
+  <span>Desvie dos Inimigos <span class="dot">●</span> feito com pygame</span>
+  <span>python + pygame</span>
+</footer>
+
+<script>
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      obs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.15 });
+reveals.forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
